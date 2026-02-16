@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAR Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #58a6ff;
+      --danger: #f85149;
+      --success: #3fb950;
+      --warn: #d4a72c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.5rem 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .tabs button {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .tabs button:hover { background: rgba(88, 166, 255, 0.1); }
+    .tabs button.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .list-item {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.25rem;
+      text-align: left;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item:hover { background: rgba(88, 166, 255, 0.08); }
+    .list-item .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 0.5rem;
+    }
+    .badge.active { background: rgba(63, 185, 80, 0.2); color: var(--success); }
+    .badge.revoked { background: rgba(139, 156, 179, 0.2); color: var(--muted); }
+    .detail {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+    }
+    .detail.visible { display: block; }
+    .detail h2 { font-size: 1.1rem; margin: 0 0 1rem 0; }
+    .detail section { margin-bottom: 1.25rem; }
+    .detail section h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.5rem 0; }
+    .detail .reasons { list-style: none; padding: 0; margin: 0; }
+    .detail .reasons li { padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+    .detail .reasons li:last-child { border-bottom: none; }
+    .detail-record { display: grid; gap: 0.4rem 1.5rem; grid-template-columns: auto 1fr; font-size: 0.9rem; }
+    .detail-record .k { color: var(--muted); }
+    .detail-record .v { word-break: break-all; }
+    .detail-record .amount { font-weight: 600; }
+    .actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-revoke { background: var(--danger); color: #fff; }
+    .btn-restore { background: var(--success); color: #0f1419; }
+    .btn:hover { opacity: 0.9; }
+    .empty { color: var(--muted); padding: 1.5rem; }
+    .msg { margin-top: 0.75rem; font-size: 0.9rem; }
+    .msg.success { color: var(--success); }
+    .msg.error { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <h1>Review SARs</h1>
+  <p class="subtitle">View created SARs and revoke if needed. <a href="/">← Dashboard</a> · <a href="/reviewer">Reviewer</a></p>
+
+  <div class="tabs">
+    <button type="button" class="active" data-filter="">All</button>
+    <button type="button" data-filter="active">Active</button>
+    <button type="button" data-filter="revoked">Revoked</button>
+  </div>
+
+  <div class="list" id="sarList"></div>
+  <div class="detail" id="detail">
+    <h2 id="detailTitle">SAR</h2>
+    <section>
+      <h3>Status</h3>
+      <span id="detailStatus" class="badge"></span>
+    </section>
+    <section>
+      <h3>User</h3>
+      <div id="detailUser" class="detail-record"></div>
+    </section>
+    <section>
+      <h3>Transaction</h3>
+      <div id="detailTx" class="detail-record"></div>
+    </section>
+    <section>
+      <h3>Reasons (rules that fired)</h3>
+      <ul class="reasons" id="detailReasons"></ul>
+    </section>
+    <section>
+      <h3>Reviewer &amp; date</h3>
+      <div id="detailReviewer" class="detail-record"></div>
+    </section>
+    <div class="actions" id="detailActions">
+      <button type="button" class="btn btn-revoke" id="btnRevoke">Revoke SAR</button>
+      <button type="button" class="btn btn-restore" id="btnRestore" style="display: none;">Restore SAR</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <script>
+    const sarList = document.getElementById('sarList');
+    const detail = document.getElementById('detail');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailStatus = document.getElementById('detailStatus');
+    const detailUser = document.getElementById('detailUser');
+    const detailTx = document.getElementById('detailTx');
+    const detailReasons = document.getElementById('detailReasons');
+    const detailReviewer = document.getElementById('detailReviewer');
+    const detailActions = document.getElementById('detailActions');
+    const btnRevoke = document.getElementById('btnRevoke');
+    const btnRestore = document.getElementById('btnRestore');
+    const msg = document.getElementById('msg');
+
+    let currentFilter = '';
+    let currentSarId = null;
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function formatRecord(rows) {
+      return rows.map(([k, v]) => '<span class="k">' + escapeHtml(k) + '</span><span class="v">' + escapeHtml(String(v)) + '</span>').join('');
+    }
+
+    async function fetchSars() {
+      const url = currentFilter ? '/api/sars?status=' + currentFilter : '/api/sars';
+      const r = await fetch(url);
+      return r.json();
+    }
+
+    function showList(sars) {
+      if (sars.length === 0) {
+        sarList.innerHTML = '<div class="empty">No SARs found.</div>';
+        return;
+      }
+      sarList.innerHTML = sars.map((s) => {
+        const p = s.payload || {};
+        const name = (p.user && p.user.name) ? p.user.name : s.sar_id;
+        const statusClass = (s.status === 'revoked') ? 'revoked' : 'active';
+        return `
+          <button class="list-item" data-id="${escapeHtml(s.sar_id)}">
+            <strong>${escapeHtml(s.sar_id)}</strong>
+            <span class="badge ${statusClass}">${escapeHtml(s.status || 'active')}</span>
+            — ${escapeHtml(name)}
+            <div class="meta">${escapeHtml(s.created_at)} · Alert ${escapeHtml(s.alert_id)}</div>
+          </button>
+        `;
+      }).join('');
+      sarList.querySelectorAll('.list-item').forEach((el) => {
+        el.addEventListener('click', () => openSar(el.dataset.id));
+      });
+    }
+
+    async function openSar(id) {
+      currentSarId = id;
+      msg.textContent = '';
+      const r = await fetch('/api/sars/' + id);
+      const data = await r.json();
+      const p = data.payload || {};
+      detailTitle.textContent = 'SAR: ' + data.sar_id;
+      detailStatus.textContent = data.status || 'active';
+      detailStatus.className = 'badge ' + ((data.status === 'revoked') ? 'revoked' : 'active');
+
+      if (p.user) {
+        detailUser.innerHTML = formatRecord([
+          ['User ID', p.user.user_id],
+          ['Name', p.user.name],
+          ['Country', p.user.country],
+          ['Account age (days)', p.user.account_age_days],
+        ]);
+      } else {
+        detailUser.innerHTML = '<span class="k">— No user data</span>';
+      }
+
+      if (p.transaction) {
+        const t = p.transaction;
+        const amount = '$' + Number(t.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        detailTx.innerHTML = formatRecord([
+          ['Transaction ID', t.transaction_id],
+          ['User ID', t.user_id],
+          ['Timestamp', t.timestamp],
+          ['Amount', amount],
+          ['Country', t.country],
+          ['Device ID', t.device_id],
+        ]);
+      } else {
+        detailTx.innerHTML = '<span class="k">— No transaction data</span>';
+      }
+
+      detailReasons.innerHTML = (p.reasons || []).map((reason) => '<li>' + escapeHtml(reason) + '</li>').join('');
+      detailReviewer.innerHTML = formatRecord([
+        ['Created by', p.reviewer_name || '—'],
+        ['Created at', p.created_at || data.created_at || '—'],
+      ]);
+
+      detailActions.style.display = 'flex';
+      btnRevoke.style.display = (data.status === 'revoked') ? 'none' : 'inline-block';
+      btnRestore.style.display = (data.status === 'revoked') ? 'inline-block' : 'none';
+      detail.classList.add('visible');
+    }
+
+    async function revoke() {
+      if (!currentSarId) return;
+      msg.textContent = '';
+      msg.classList.remove('success', 'error');
+      try {
+        const r = await fetch('/api/sars/' + currentSarId + '/revoke', { method: 'POST' });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Failed');
+        msg.textContent = 'SAR revoked.';
+        msg.classList.add('success');
+        detailStatus.textContent = 'revoked';
+        detailStatus.className = 'badge revoked';
+        btnRevoke.style.display = 'none';
+        btnRestore.style.display = 'inline-block';
+        refresh();
+      } catch (e) {
+        msg.textContent = e.message || 'Error';
+        msg.classList.add('error');
+      }
+    }
+
+    async function refresh() {
+      const sars = await fetchSars();
+      showList(sars);
+    }
+
+    document.querySelectorAll('.tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter || '';
+        refresh();
+      });
+    });
+
+    async function restore() {
+      if (!currentSarId) return;
+      msg.textContent = '';
+      msg.classList.remove('success', 'error');
+      try {
+        const r = await fetch('/api/sars/' + currentSarId + '/restore', { method: 'POST' });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Failed');
+        msg.textContent = 'SAR restored to active.';
+        msg.classList.add('success');
+        detailStatus.textContent = 'active';
+        detailStatus.className = 'badge active';
+        btnRestore.style.display = 'none';
+        btnRevoke.style.display = 'inline-block';
+        refresh();
+      } catch (e) {
+        msg.textContent = e.message || 'Error';
+        msg.classList.add('error');
+      }
+    }
+
+    btnRevoke.addEventListener('click', revoke);
+    btnRestore.addEventListener('click', restore);
+
+    refresh();
+  </script>
+</body>
+</html>

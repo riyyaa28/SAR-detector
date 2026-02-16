@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAR Reviewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #58a6ff;
+      --danger: #f85149;
+      --success: #3fb950;
+      --warn: #d4a72c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.5rem 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .list-item {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.25rem;
+      text-align: left;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item:hover { background: rgba(88, 166, 255, 0.08); }
+    .list-item .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+    .detail {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+    }
+    .detail.visible { display: block; }
+    .detail h2 { font-size: 1.1rem; margin: 0 0 1rem 0; }
+    .detail section { margin-bottom: 1.25rem; }
+    .detail section h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.5rem 0; }
+    .detail .reasons { list-style: none; padding: 0; margin: 0; }
+    .detail .reasons li { padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+    .detail .reasons li:last-child { border-bottom: none; }
+    .detail .score { font-size: 1.25rem; font-weight: 700; color: var(--warn); }
+    .detail-record { display: grid; gap: 0.4rem 1.5rem; grid-template-columns: auto 1fr; font-size: 0.9rem; }
+    .detail-record .k { color: var(--muted); }
+    .detail-record .v { word-break: break-all; }
+    .detail-record .amount { font-weight: 600; color: var(--text); }
+    .actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-approve { background: var(--success); color: #0f1419; }
+    .btn-dismiss { background: var(--muted); color: var(--bg); }
+    .btn:hover { opacity: 0.9; }
+    .empty { color: var(--muted); padding: 1.5rem; }
+    .reviewer-name { margin-top: 0.75rem; }
+    .reviewer-name input { padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 220px; }
+    .msg { margin-top: 0.75rem; font-size: 0.9rem; }
+    .msg.success { color: var(--success); }
+    .msg.error { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <h1>Reviewer — Pending Alerts</h1>
+  <p class="subtitle">List pending alerts, read reasons, approve (create SAR) or dismiss. <a href="/">← Dashboard</a></p>
+
+  <div class="list" id="alertList"></div>
+  <div class="detail" id="detail">
+    <h2 id="detailTitle">Alert</h2>
+    <section>
+      <h3>Risk score</h3>
+      <div class="score" id="detailScore">—</div>
+    </section>
+    <section>
+      <h3>Rules that fired (reasons)</h3>
+      <ul class="reasons" id="detailReasons"></ul>
+    </section>
+    <section>
+      <h3>Transaction</h3>
+      <div id="detailTx" class="detail-record"></div>
+    </section>
+    <section>
+      <h3>User</h3>
+      <div id="detailUser" class="detail-record"></div>
+    </section>
+    <div class="reviewer-name">
+      <label for="reviewerName">Your name (for SAR record):</label><br>
+      <input type="text" id="reviewerName" placeholder="Reviewer name" value="Reviewer">
+    </div>
+    <div class="actions">
+      <button class="btn btn-approve" id="btnApprove">Approve → Create SAR</button>
+      <button class="btn btn-dismiss" id="btnDismiss">Dismiss</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <script>
+    const alertList = document.getElementById('alertList');
+    const detail = document.getElementById('detail');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailScore = document.getElementById('detailScore');
+    const detailReasons = document.getElementById('detailReasons');
+    const detailTx = document.getElementById('detailTx');
+    const detailUser = document.getElementById('detailUser');
+    const reviewerName = document.getElementById('reviewerName');
+    const btnApprove = document.getElementById('btnApprove');
+    const btnDismiss = document.getElementById('btnDismiss');
+    const msg = document.getElementById('msg');
+
+    let currentAlertId = null;
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function formatTransaction(tx) {
+      if (!tx) return '<span class="k">— No transaction data</span>';
+      const rows = [
+        ['Transaction ID', tx.transaction_id],
+        ['User ID', tx.user_id],
+        ['Timestamp', tx.timestamp],
+        ['Amount', '$' + Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+        ['Country', tx.country],
+        ['Device ID', tx.device_id],
+      ];
+      return rows.map(([k, v]) => '<span class="k">' + escapeHtml(k) + '</span><span class="v' + (k === 'Amount' ? ' amount' : '') + '">' + escapeHtml(String(v)) + '</span>').join('');
+    }
+
+    function formatUser(user) {
+      if (!user) return '<span class="k">— No user data</span>';
+      const rows = [
+        ['User ID', user.user_id],
+        ['Name', user.name],
+        ['Country', user.country],
+        ['Account age (days)', user.account_age_days],
+      ];
+      return rows.map(([k, v]) => '<span class="k">' + escapeHtml(k) + '</span><span class="v">' + escapeHtml(String(v)) + '</span>').join('');
+    }
+
+    async function fetchAlerts() {
+      const r = await fetch('/api/alerts?status=pending');
+      return r.json();
+    }
+
+    function showList(alerts) {
+      if (alerts.length === 0) {
+        alertList.innerHTML = '<div class="empty">No pending alerts.</div>';
+        return;
+      }
+      alertList.innerHTML = alerts.map((a) => `
+        <button class="list-item" data-id="${a.alert_id}">
+          <strong>${a.alert_id}</strong> — score ${a.risk_score} — ${a.transaction_id}
+          <div class="meta">${a.created_at}</div>
+        </button>
+      `).join('');
+      alertList.querySelectorAll('.list-item').forEach((el) => {
+        el.addEventListener('click', () => openAlert(el.dataset.id));
+      });
+    }
+
+    async function openAlert(id) {
+      currentAlertId = id;
+      msg.textContent = '';
+      const r = await fetch('/api/alerts/' + id);
+      const data = await r.json();
+      detailTitle.textContent = 'Alert: ' + data.alert_id;
+      detailScore.textContent = data.risk_score;
+      detailReasons.innerHTML = data.reasons.map((reason) => '<li>' + escapeHtml(reason) + '</li>').join('');
+      detailTx.innerHTML = formatTransaction(data.transaction);
+      detailUser.innerHTML = formatUser(data.user);
+      detail.classList.add('visible');
+    }
+
+    async function approve() {
+      if (!currentAlertId) return;
+      msg.textContent = '';
+      msg.classList.remove('success', 'error');
+      try {
+        const r = await fetch('/api/alerts/' + currentAlertId + '/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reviewer_name: reviewerName.value.trim() || 'Reviewer' }),
+        });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Failed');
+        msg.textContent = 'SAR created: ' + out.sar_id;
+        msg.classList.add('success');
+        currentAlertId = null;
+        detail.classList.remove('visible');
+        refresh();
+      } catch (e) {
+        msg.textContent = e.message || 'Error';
+        msg.classList.add('error');
+      }
+    }
+
+    async function dismiss() {
+      if (!currentAlertId) return;
+      msg.textContent = '';
+      msg.classList.remove('success', 'error');
+      try {
+        const r = await fetch('/api/alerts/' + currentAlertId + '/dismiss', { method: 'POST' });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || 'Failed');
+        msg.textContent = 'Alert dismissed.';
+        msg.classList.add('success');
+        currentAlertId = null;
+        detail.classList.remove('visible');
+        refresh();
+      } catch (e) {
+        msg.textContent = e.message || 'Error';
+        msg.classList.add('error');
+      }
+    }
+
+    async function refresh() {
+      const alerts = await fetchAlerts();
+      showList(alerts);
+    }
+
+    btnApprove.addEventListener('click', approve);
+    btnDismiss.addEventListener('click', dismiss);
+
+    refresh();
+  </script>
+</body>
+</html>

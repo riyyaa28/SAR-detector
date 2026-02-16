@@ -1,0 +1,16 @@
+{
+  "name": "sar-prototype",
+  "version": "1.0.0",
+  "description": "Minimal SAR prototype: transactions → checks → risk score → alert queue → human decision → SAR",
+  "main": "server.js",
+  "scripts": {
+    "start": "node db/init.js && node server.js",
+    "start:no-init": "node server.js",
+    "init-db": "node db/init.js",
+    "seed": "node scripts/seed-data.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.6.0",
+    "express": "^4.21.0"
+  }
+}

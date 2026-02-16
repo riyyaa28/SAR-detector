@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAR Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #58a6ff;
+      --pending: #d4a72c;
+      --approved: #3fb950;
+      --dismissed: #8b9cb3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem 0;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .card .value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.25rem;
+    }
+    .card.pending .value { color: var(--pending); }
+    .card.approved .value { color: var(--approved); }
+    .card.dismissed .value { color: var(--dismissed); }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    .nav {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .nav a {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      font-size: 0.95rem;
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    .nav a:hover {
+      background: rgba(88, 166, 255, 0.1);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>SAR Dashboard</h1>
+  <p class="subtitle">Suspicious Activity Report — internal only. No customer blocking or alerts.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="value" id="totalAlerts">—</div>
+      <div class="label">Total Alerts</div>
+    </div>
+    <div class="card pending">
+      <div class="value" id="pendingAlerts">—</div>
+      <div class="label">Pending</div>
+    </div>
+    <div class="card approved">
+      <div class="value" id="approvedAlerts">—</div>
+      <div class="label">Approved</div>
+    </div>
+    <div class="card dismissed">
+      <div class="value" id="dismissedAlerts">—</div>
+      <div class="label">Dismissed</div>
+    </div>
+    <div class="card">
+      <div class="value" id="totalSars">—</div>
+      <div class="label">SARs Created</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="/reviewer">→ Reviewer: list and decide on pending alerts</a>
+    <a href="/sars">→ Review SARs: view and revoke</a>
+    <a href="/user">→ User portal (create account / sign in &amp; transact)</a>
+  </nav>
+
+  <script>
+    async function load() {
+      const r = await fetch('/api/stats');
+      const s = await r.json();
+      document.getElementById('totalAlerts').textContent = s.alerts.total;
+      document.getElementById('pendingAlerts').textContent = s.alerts.pending;
+      document.getElementById('approvedAlerts').textContent = s.alerts.approved;
+      document.getElementById('dismissedAlerts').textContent = s.alerts.dismissed;
+      document.getElementById('totalSars').textContent = s.sars_active ?? s.sars;
+    }
+    load();
+    setInterval(load, 10000);
+  </script>
+</body>
+</html>

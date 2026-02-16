@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account &amp; transactions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #58a6ff;
+      --success: #3fb950;
+      --danger: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.5rem 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    section h2 { font-size: 1rem; margin: 0 0 1rem 0; }
+    .form-row { margin-bottom: 0.75rem; }
+    .form-row label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .form-row input {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+    .btn {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--bg);
+      margin-top: 0.5rem;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-text {
+      background: transparent;
+      color: var(--muted);
+      margin-left: 0.5rem;
+    }
+    .msg { margin-top: 0.75rem; font-size: 0.9rem; }
+    .msg.success { color: var(--success); }
+    .msg.error { color: var(--danger); }
+    .view { display: none; }
+    .view.visible { display: block; }
+    .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; font-size: 0.9rem; }
+    .bar .who { color: var(--muted); }
+    .wrong-origin {
+      background: rgba(248, 81, 73, 0.15);
+      border: 1px solid var(--danger);
+      color: #f85149;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .wrong-origin a { color: #58a6ff; }
+  </style>
+</head>
+<body>
+  <div id="wrongOriginBanner" class="wrong-origin" style="display: none;"></div>
+  <div id="viewLogin" class="view">
+    <h1>Welcome</h1>
+    <p class="subtitle">Create an account or sign in to continue.</p>
+
+    <section>
+      <h2>Create account</h2>
+      <form id="formCreate">
+        <div class="form-row">
+          <label for="create_user_id">User ID</label>
+          <input type="text" id="create_user_id" name="user_id" placeholder="Choose a unique ID" required>
+        </div>
+        <div class="form-row">
+          <label for="create_name">Name</label>
+          <input type="text" id="create_name" name="name" placeholder="Full name" required>
+        </div>
+        <div class="form-row">
+          <label for="create_country">Country (code)</label>
+          <input type="text" id="create_country" name="country" placeholder="e.g. US, GB" required maxlength="4">
+        </div>
+        <button type="submit" class="btn">Create account</button>
+      </form>
+      <div class="msg" id="msgCreate"></div>
+    </section>
+
+    <section>
+      <h2>Sign in</h2>
+      <form id="formLogin">
+        <div class="form-row">
+          <label for="login_user_id">User ID</label>
+          <input type="text" id="login_user_id" name="user_id" placeholder="Your user ID" required>
+        </div>
+        <button type="submit" class="btn">Sign in</button>
+      </form>
+      <div class="msg" id="msgLogin"></div>
+    </section>
+  </div>
+
+  <div id="viewTx" class="view">
+    <div class="bar">
+      <span class="who" id="loggedInAs"></span>
+      <button type="button" class="btn btn-text" id="btnLogout">Sign out</button>
+    </div>
+    <h1>New transaction</h1>
+    <p class="subtitle">Submit a payment or transfer.</p>
+
+    <section>
+      <form id="formTx">
+        <div class="form-row">
+          <label for="amount">Amount</label>
+          <input type="number" id="amount" name="amount" step="0.01" min="0" placeholder="0.00" required>
+        </div>
+        <div class="form-row">
+          <label for="tx_country">Country (where this transaction is from)</label>
+          <input type="text" id="tx_country" name="country" placeholder="e.g. US, GB" required maxlength="4">
+        </div>
+        <div class="form-row">
+          <label for="device_id">Device ID</label>
+          <input type="text" id="device_id" name="device_id" placeholder="e.g. my-phone-1" required>
+        </div>
+        <button type="submit" class="btn">Submit</button>
+      </form>
+      <div class="msg" id="msgTx"></div>
+    </section>
+  </div>
+
+  <script>
+    const VIEW_LOGIN = 'viewLogin';
+    const VIEW_TX = 'viewTx';
+    const STORAGE_USER = 'user_id';
+    const STORAGE_NAME = 'user_name';
+
+    function getCurrentUser() {
+      return sessionStorage.getItem(STORAGE_USER);
+    }
+
+    function setCurrentUser(userId, name) {
+      sessionStorage.setItem(STORAGE_USER, userId);
+      sessionStorage.setItem(STORAGE_NAME, name || '');
+    }
+
+    function clearCurrentUser() {
+      sessionStorage.removeItem(STORAGE_USER);
+      sessionStorage.removeItem(STORAGE_NAME);
+    }
+
+    function showView(viewId) {
+      document.getElementById(VIEW_LOGIN).classList.toggle('visible', viewId === VIEW_LOGIN);
+      document.getElementById(VIEW_TX).classList.toggle('visible', viewId === VIEW_TX);
+      if (viewId === VIEW_TX) {
+        const uid = getCurrentUser();
+        const name = sessionStorage.getItem(STORAGE_NAME);
+        document.getElementById('loggedInAs').textContent = name ? name + ' (' + uid + ')' : uid;
+      }
+    }
+
+    function showMsg(el, text, isError) {
+      el.textContent = text;
+      el.className = 'msg ' + (isError ? 'error' : 'success');
+    }
+
+    async function parseJsonResponse(r) {
+      const text = await r.text();
+      if (text.trimStart().startsWith('<')) {
+        throw new Error('Server returned a page instead of data. Open this app at http://localhost:3000/user and ensure the Node server is running (node server.js).');
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error('Invalid server response. Is the server running at http://localhost:3000?');
+      }
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      clearCurrentUser();
+      showView(VIEW_LOGIN);
+    });
+
+    (function checkOrigin() {
+      var origin = window.location.origin;
+      var port = window.location.port;
+      if (origin.startsWith('file:') || (port && port !== '3000')) {
+        var banner = document.getElementById('wrongOriginBanner');
+        banner.style.display = 'block';
+        banner.innerHTML = 'This page must be opened from the app server. <a href="http://localhost:3000/user">Open http://localhost:3000/user</a> (start the server first: <code>node server.js</code> in the project folder).';
+      }
+    })();
+
+    if (getCurrentUser()) {
+      showView(VIEW_TX);
+    } else {
+      showView(VIEW_LOGIN);
+    }
+
+    document.getElementById('formCreate').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const msgEl = document.getElementById('msgCreate');
+      msgEl.textContent = '';
+      const body = {
+        user_id: form.user_id.value.trim(),
+        name: form.name.value.trim(),
+        country: form.country.value.trim().toUpperCase(),
+      };
+      try {
+        const r = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await parseJsonResponse(r);
+        if (!r.ok) throw new Error(data.error || 'Failed');
+        setCurrentUser(body.user_id, body.name);
+        showMsg(msgEl, 'Account created. Taking you in…');
+        showView(VIEW_TX);
+      } catch (err) {
+        showMsg(msgEl, err.message, true);
+      }
+    });
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const msgEl = document.getElementById('msgLogin');
+      msgEl.textContent = '';
+      const userId = form.user_id.value.trim();
+      try {
+        const r = await fetch('/api/users/check/' + encodeURIComponent(userId));
+        const data = await parseJsonResponse(r);
+        if (r.status === 404) throw new Error('Account not found. Create an account first.');
+        if (!r.ok) throw new Error(data.error || 'Failed');
+        setCurrentUser(data.user_id, data.name);
+        showView(VIEW_TX);
+      } catch (err) {
+        showMsg(msgEl, err.message, true);
+      }
+    });
+
+    document.getElementById('formTx').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const msgEl = document.getElementById('msgTx');
+      msgEl.textContent = '';
+      const userId = getCurrentUser();
+      if (!userId) {
+        showMsg(msgEl, 'Session ended. Please sign in again.', true);
+        showView(VIEW_LOGIN);
+        return;
+      }
+      const transaction_id = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const timestamp = new Date().toISOString();
+      const body = {
+        transaction_id,
+        user_id: userId,
+        timestamp,
+        amount: parseFloat(form.amount.value),
+        country: form.country.value.trim().toUpperCase(),
+        device_id: form.device_id.value.trim(),
+      };
+      try {
+        const r = await fetch('/api/transactions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-User-Client': '1',
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await parseJsonResponse(r);
+        if (!r.ok) throw new Error(data.error || 'Failed');
+        showMsg(msgEl, 'Transaction submitted successfully.');
+        form.reset();
+      } catch (err) {
+        showMsg(msgEl, err.message, true);
+      }
+    });
+  </script>
+</body>
+</html>

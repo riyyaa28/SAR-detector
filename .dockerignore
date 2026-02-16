@@ -1,0 +1,7 @@
+node_modules
+db/sar.db
+*.log
+.env
+.git
+README.md
+DEPLOY.md
